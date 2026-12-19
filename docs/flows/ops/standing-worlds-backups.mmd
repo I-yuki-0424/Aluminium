@@ -1,11 +1,16 @@
 %% root: scripts
 %% root: scripts/world
+%% root: scripts/ops
 %% no functions: systemd units and short scripts without functions
 flowchart TB
   CR["t26/creative.sh<br/>creative world, see bot/console-start"] --> CV["its volume"]:::data
   SU["t26/survival.sh<br/>survival world, Hard"] --> SV["its volume"]:::data
-  CV --> NB["no script, timer or unit copies them"]:::bad
-  SV --> NB
+  CV --> WB
+  SV --> WB
+  WT["systemd/aip-world-backup.timer<br/>systemd/aip-world-backup.service<br/>every 6 h, Persistent"] --> WB["world-backup.sh run<br/>save-off, save-all flush, tar out of the running container, save-on"]
+  WB --> WL["4 generations in backups/worlds/NAME on the VPS<br/>gzip, listing and level.dat verified, SHA-256"]:::data
+  WB --> WP["14 generations on the PC (WSL), SHA-256 compared<br/>PC away: only the local copy, noted in the log"]:::data
+  WL --> RT["world-backup.sh restore-test: unpack in a scratch folder,<br/>file count and bytes, level.dat, region chunk offsets"]
   T["systemd/forgeaip-world-snapshot.timer<br/>every hour, installed by install-timer.sh"] --> S["systemd/forgeaip-world-snapshot.service"]
   S --> SN["snapshot.sh auto, from the developer checkout<br/>lib.sh"]
   SN --> D{"old Forge build world running?"}

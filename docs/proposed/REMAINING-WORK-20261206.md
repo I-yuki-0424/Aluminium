@@ -85,7 +85,7 @@ Evidence for each: [REPORT-101](../results/REPORT-101.md) sections 2, 4 and 7. W
 
 | Id | Item | Priority | First step |
 | :-- | :-- | :-- | :-- |
-| R1 | The creative and the survival world have no backup | P0 | a backup job and one tried restore |
+| R1 | **Done 2026-12-20 (plan 106 u1):** `scripts/ops/world-backup.sh run` (user timer `aip-world-backup.timer`, every 6 h; 4 local + 14 PC generations; `restore-test` tried on both worlds: OK; `--selftest`) | P0 | none |
 | R2 | Sweep builder, whole blueprint: a bot shut in without climbing blocks ended 679 stroke runs; 366 strokes given up in start seed 5 and 72 in seed 3, mostly `noItem` | P1 | trace these two seeds; they repeat exactly |
 | R3 | Containers: 1,121 of 1,121 wrong on the whole blueprint, 39 to 63 of 69 in the region | P1 | one longer run of the region on 5 seeds: more time or a fault? |
 | R4 | `d/old`, start seed 1: two `[det]` hashes for equal runs. Blocks the decision about the default | P1 | the same seed several times, compare the `request during a grant` lines |
@@ -93,7 +93,7 @@ Evidence for each: [REPORT-101](../results/REPORT-101.md) sections 2, 4 and 7. W
 | R6 | `projected_min` of msbench is wrong when the job reports `right` 0 (every whole-blueprint sweep run); the report shows strokes given up as `n/a` although the log has them | P1 | fix `build_t.js` and `scripts/eval/report.py`, with a test |
 | R7 | Time without a new cell: aim 60 s missed; natural ground up to 1,543 s (hill) and 709 s | P2 | `scripts/sim/stall_report.py` on the two runs |
 | R8 | Planning takes about 127 s for the region on real servers, the simulator charges 16 s | P2 | measure per blueprint, then charge that |
-| R9 | The gate: tests without python3, a browser, the cached world or recordings count as passed; a full disk is FAIL instead of ERROR (disk part: plan 103 t1, the gate frees rebuildable files) | P2 | make a skipped test visible in the verdict |
+| R9 | **Done 2026-12-20 (plan 106 u1):** the gate reports skipped tests of `npm test` (check `npm-test` = `skipped`, reasons in last.json and the PASS text; an unclassified skip = FAIL): `scripts/ops/gate.sh --selftest`. Still open: skipped host_sim and bot tests without the cached world or corpus (`validate.sh`); disk part done in plan 103 | P2 | skips in validate.sh |
 | R10 | No evaluation yet: 24 bots, over 30 minutes, the sweep builder on real natural ground, the whole blueprint on a real server, the T26 tests on today's code | P2 | plans for `scripts/eval/run.sh` |
 | R11 | 12 open ends of the diagrams ([flows/README](../flows/README.md)), R1 among them | P2 | one fix each |
 | R12 | README, `PLAN-20261212.md` and `CLAUDE.md` still carry withdrawn figures or old rules ("6 h", "the one real run") | P2 | small documents change |

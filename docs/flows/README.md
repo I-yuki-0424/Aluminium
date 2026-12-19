@@ -75,7 +75,6 @@ A red box in a diagram: a path that ends without telling anybody who could act o
 | [death-reconnect](bot/death-reconnect.mmd) | The items of a dead pit bot stay where they fell; no line names the place. |
 | [construct-job](bot/construct-job.mmd) | A bot whose drive ended while it is online (it died in the pit phase, or the drive ended with `error`) gets no new drive; the job goes on showing `running`. |
 | [experts](bot/experts.mmd) | A missing or bad `models/experts/pit.json`: the pit goes on with the greedy rule and no log line says so. |
-| [standing-worlds-backups](ops/standing-worlds-backups.mmd) | The creative and the survival world have no backup: no script, timer or unit copies their volumes. |
 | [standing-worlds-backups](ops/standing-worlds-backups.mmd) | The hourly snapshot timer runs and saves nothing; two more units (`forgeaip-scn-resume`, `forgeaip-train-hold`) start scripts from a path that no longer exists. |
 | [host-sim](tests/host-sim.mmd), [bot-test](tests/bot-test.mmd) | Without the cached world or the corpus, tests return early and count as passed; `validate.sh` reads `3 passed` all the same. |
 | [sim-worlds](tests/sim-worlds.mmd) | Nothing runs the search for wall time on the simulated path. |
@@ -732,7 +731,7 @@ What each test proves, who judges it and what it does not see: [TEST-COVERAGE.md
 
 ### Standing worlds, snapshots and units that still run
 
-**standing-worlds-backups** ([source](ops/standing-worlds-backups.mmd)): What is stored, what the hourly timer really does, and what no one copies.
+**standing-worlds-backups** ([source](ops/standing-worlds-backups.mmd)): What is stored, what the hourly timer really does, and the backup of the two standing worlds.
 
 ![standing-worlds-backups](ops/standing-worlds-backups.svg)
 
