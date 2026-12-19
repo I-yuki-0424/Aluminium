@@ -14,7 +14,7 @@ owner / Claude  --push-->  main-stage  --gate (scripts/ops/gate.sh, every 5 min)
   Tried on 2026-12-16 with an empty, unjudged commit: `remote: error: GH006: Protected branch update failed for refs/heads/main. - Required status check "aip-gate" is expected.`
 - The gate always judges the **newest** `main-stage` commit S against `main` M. A commit replaced on `main-stage` during a run is never judged on its own.
 - On PASS the gate sets the status `aip-gate` = success on S (its text is the score, for example `9/11 pass, 2 known failures within limits`) and pushes S to `main` as a fast-forward (`git push origin S:refs/heads/main`, never forced).
-- The deploy turns each new `main` commit into a release and moves the services onto it: each world when it is idle, or 6 h after it fell behind at the latest. The hub moves right away.
+- The deploy turns each new `main` commit into a release and moves the services onto it: each world when it is idle, or 1 h after it fell behind at the latest (30 min for a job without progress). The hub moves right away.
 
 ## 2. The gate (`scripts/ops/gate.sh`)
 
@@ -34,7 +34,7 @@ The checks run in a detached worktree at S (`/mnt/data/forgeaip-play/ops/gate/wt
 | | check | FAIL when |
 | --- | --- | --- |
 | s | static: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` of `rust/aipbot` through `scripts/pc/rust.sh`, both always run | either exits != 0 (the FAIL names the first locations of both) |
-| a | `npm test` (node:20-slim, `--network none`, node_modules of S's `package-lock.json` mounted read-only) | exit != 0 |
+| a | `npm test` (node:20-slim, `--network none`, node_modules of S's `package-lock.json` mounted read-only) | exit != 0; an unclassified SKIP line = FAIL; no test file run = ERROR; SKIPs for python3, browser, jq/git, cache: check `skipped`, listed in last.json and the PASS text (R9) |
 | b | `npm audit --omit=dev --audit-level=high --json` | any high or critical advisory (the counts are kept in the report) |
 | c | `scripts/bot/test.sh --tests` (every aipbot test; fmt and clippy ran in `s`) | exit != 0 |
 | d | `NAME=gate scripts/pc/validate.sh fast 14` (the merge gate: tools/sim gate, oracles, host_sim, differential catalogue) | the last line is not exactly `VERDICT: OK` |

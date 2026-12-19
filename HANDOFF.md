@@ -11,7 +11,7 @@
 
 1. Make the gate pass on `main-stage` so plan 102/103 reach `main`.
 2. R13 (REMAINING-WORK 3a): a bot on a hopper cannot start a move.
-3. R1: the live worlds have no backup; then R2 (shut-in bot, strokes given up).
+3. R2 (shut-in bot, strokes given up). R1 (backup of the live worlds) is done: `scripts/ops/world-backup.sh`.
 
 ## Hazards
 

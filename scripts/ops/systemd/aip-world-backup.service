@@ -1,0 +1,15 @@
+# The two standing worlds' backup (REMAINING-WORK R1): save-off / save-all flush / tar / save-on over RCON, local generations plus a copy on the owner's PC.
+# User unit, no root. Install: scripts/ops/world-backup.sh install (copies the script to ExecStart's path and enables the timer).
+[Unit]
+Description=forgeaip standing worlds: consistent backup of creative and survival (scripts/ops/world-backup.sh)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/mnt/data/forgeaip-play/backups/world-backup.sh run
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DOCKER_HOST=unix:///run/user/1000/docker.sock
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1h

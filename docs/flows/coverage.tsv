@@ -634,3 +634,6 @@ scripts/ops/prune.sh	ops/gate-run.mmd
 scripts/hooks/pre-push	ops/dev-tools.mmd
 scripts/hooks/pre-push-check	ops/dev-tools.mmd
 scripts/hooks/install.sh	ops/dev-tools.mmd
+scripts/ops/world-backup.sh	ops/standing-worlds-backups.mmd
+scripts/ops/systemd/aip-world-backup.service	ops/standing-worlds-backups.mmd
+scripts/ops/systemd/aip-world-backup.timer	ops/standing-worlds-backups.mmd

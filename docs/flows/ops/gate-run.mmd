@@ -23,7 +23,7 @@ flowchart TB
   P0 -->|"not protected as required"| CX
   P0 -->|ok| CK["ops/gate.sh run_checks(), checks_ad(), step()<br/>one after the other, stops at the first failure"]
   CK --> C0["s: pc/rust.sh run: fmt --check and clippy -D warnings<br/>of rust/aipbot, both always run"]
-  C0 --> C1["a: npm test in node:20-slim, no network, 45 min"]
+  C0 --> C1["a: npm test in node:20-slim, no network, 45 min;<br/>skipped tests (no python3 ...) listed in the report and the PASS text, unclassified skip = FAIL"]
   C1 --> C2["b: npm audit of the runtime packages<br/>ops/gate.sh audit_count(): high and critical = 0"]
   C2 --> C3["c: pc/rust.sh run: test of rust/aipbot<br/>persistent target of the gate, 3 h"]
   C3 --> C4["d: pc/validate.sh fast 14, 5 h<br/>ops/gate.sh validate_ok(): last line VERDICT: OK"]
