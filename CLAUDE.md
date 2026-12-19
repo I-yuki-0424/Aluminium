@@ -119,7 +119,7 @@ Never stop test containers by image or ancestor filter (the production console s
 `scripts/ops/gate.sh` (timer `aip-gate`, every 5 min) judges the newest `main-stage` commit: npm test, npm audit (high/critical), `scripts/bot/test.sh`,
 `NAME=gate scripts/pc/validate.sh fast 14`, the simulated CI (5 seeds per test against `scripts/ci/baseline.json`). PASS = GitHub status `aip-gate` success and fast-forward
 of `main`. Why a commit failed: `/mnt/data/forgeaip-play/ops/gate/last.json` and `runs/`. `scripts/ops/deploy.sh` (timer `aip-deploy`) builds a release per `main` commit
-in `/mnt/data/forgeaip-play/deploy/releases/<sha>`, moves the consoles, bot hosts and hub onto it (a world with a running job waits, at most 6 h), checks and rolls back
+in `/mnt/data/forgeaip-play/deploy/releases/<sha>`, moves the consoles, bot hosts and hub onto it (a world with a running job waits, at most 1 h), checks and rolls back
 on failure. Both have `--dry-run` and `--selftest`.
 
 ## Environment
