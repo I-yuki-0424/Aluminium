@@ -69,7 +69,7 @@ backup_world() {   # backup_world NAME CONTAINER
   [ "$($DOCKER inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = true ] || { say "$w: $c is not running: skipped"; return 2; }
   ts=$(date -u +%Y%m%dT%H%M%SZ); tmp="$d/.tmp-$ts"; out="$d/$w-$ts.tar.gz"
   $DOCKER exec "$c" rcon-cli save-off >/dev/null || { say "$w: save-off failed: nothing copied"; return 1; }
-  # save-on is sent after the copy whatever happened (an interrupt between the two leaves autosave off: the next run turns it on first)
+  # save-on is sent after the copy whatever happened (a signal sends save-on to every world: trap in run(); a kill -9 leaves it off until the next run, which sends save-on first)
   { $DOCKER exec "$c" rcon-cli save-all flush >/dev/null && $DOCKER exec "$c" tar -C /data -czf - "${KEEP_PATHS[@]}" > "$tmp" 2>"$tmp.err"; }; rc=$?
   $DOCKER exec "$c" rcon-cli save-on >/dev/null && ok=1
   [ "$ok" = 1 ] || say "$w: save-on FAILED: the world keeps autosave off; run it by hand"
@@ -99,6 +99,9 @@ pc_copy() {
 
 run() {
   local rc=0 e w c r
+  exec 9> "$BK_ROOT/.lock" && flock -n 9 || { say "another backup is running: nothing done"; return 1; }
+  for e in $WORLDS; do $DOCKER exec "${e#*:}" rcon-cli save-on >/dev/null 2>&1; done   # a run cut off between save-off and save-on must not leave autosave off
+  trap 'for e in $WORLDS; do $DOCKER exec "${e#*:}" rcon-cli save-on >/dev/null 2>&1; done; exit 1' INT TERM HUP
   for e in $WORLDS; do w=${e%%:*}; c=${e#*:}; backup_world "$w" "$c"; r=$?; [ $r = 1 ] && rc=1; done
   return $rc
 }
@@ -144,9 +147,9 @@ EOF
   chmod +x "$tmp/docker"
   export BK_ROOT=$tmp/bk DOCKER=$tmp/docker WORLDS="creative:cc" LOCAL_KEEP=2 PC_HOST=nobody@127.0.0.1 PC_KEY=/nonexistent
   pc_copy() { return 1; }   # no ssh in the selftest
-  run >/dev/null; sleep 1; run >/dev/null; sleep 1; run >/dev/null
+  mkdir -p "$BK_ROOT"; run >/dev/null; sleep 1; run >/dev/null; sleep 1; run >/dev/null
   t "three runs, two generations kept" '[ "$(ls "$BK_ROOT"/creative/*.tar.gz | wc -l)" = 2 ] && [ "$(ls "$BK_ROOT"/creative/*.sha256 | wc -l)" = 2 ]'
-  t "order: save-off, flush, tar, save-on" '[ "$(grep -v inspect "$tmp/calls" | head -4 | awk "{print (\$3==\"tar\") ? \"tar\" : \$4}" | tr "\n" " ")" = "save-off save-all tar save-on " ]'
+  t "order: save-off, flush, tar, save-on" '[ "$(grep -v inspect "$tmp/calls" | sed -n 2,5p | awk "{print (\$3==\"tar\") ? \"tar\" : \$4}" | tr "\n" " ")" = "save-off save-all tar save-on " ]'
   t "the world is never stopped, restarted or removed" '! grep -qE "(^| )(stop|restart|kill|rm|down)( |$)" "$tmp/calls"'
   t "status.json written" '[ "$(jq -r .world "$BK_ROOT/creative/status.json")" = creative ]'
   t "restore test passes" 'restore_test >/dev/null && ! ls -d "$BK_ROOT"/.restore-test.* 2>/dev/null'

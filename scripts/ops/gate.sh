@@ -4,7 +4,7 @@
 # against main M and, only when every check passes, sets the GitHub commit status `aip-gate` = success on S and fast-forwards main to S (never a force push).
 #   nothing to do   main-stage missing, S == M, S already in main, or S already judged (state.json)
 #   FAIL at once    M is not an ancestor of S ("not based on main")
-#   checks          in a detached worktree at S, stopping at the first failure: (s) static: cargo fmt --check AND clippy -D warnings of rust/aipbot, both always run, first locations of both in the FAIL (plan 104 t3); (a) npm test (node:20-slim, no network); (b) npm audit --omit=dev
+#   checks          in a detached worktree at S, stopping at the first failure: (s) static: cargo fmt --check AND clippy -D warnings of rust/aipbot, both always run, first locations of both in the FAIL (plan 104 t3); (a) npm test (node:20-slim, no network; tests that print SKIP for a missing python3, browser, jq/git or cache are listed in last.json (check `skipped`) and in the PASS text, an unclassified skip is FAIL, no test run is ERROR: R9); (b) npm audit --omit=dev
 #                   (high/critical = FAIL); (c) every test of rust/aipbot (fmt and clippy ran in (s)) through scripts/pc/rust.sh (the gate's persistent target, incremental; the VPS or the PC); (d) NAME=gate scripts/pc/validate.sh fast 14 (last line `VERDICT: OK`);
 #                   (e) the simulated CI on several seeds (SEEDS=5 RERUN=1 REF=<sha> scripts/sim/ci.sh), judged by scripts/ci/judge.py against the limits that S
 #                   carries in scripts/ci/baseline.json: absolute numbers, never main's last result.
@@ -109,10 +109,10 @@ docs_diff() { git -C "$1" diff -z --name-only --no-renames "$2" "$3" -- 2>/dev/n
 # cases run on the VPS host and in GitHub CI); exit 1 = a skip nobody classified (the reason is printed): not PASS. Nothing skipped = no output, exit 0.
 skip_report() {
   awk '
-    /^SKIP / || /SKIPPED here/ {
+    /^SKIP / || /^\[SKIP\]/ || /SKIPPED here/ {
       c = "other"
       if ($0 ~ /python3/) c = "python3"; else if ($0 ~ /Chromium|browser|Playwright/) c = "browser"
-      else if ($0 ~ /no (jq|git)/) c = "tools"; else if ($0 ~ /cached world|corpus|recording/) c = "cache"
+      else if ($0 ~ /no (jq|git)/) c = "tools"; else if ($0 ~ /cached world|corpus|recording|presets/) c = "cache"
       n[c]++; t++; if (c == "other" && !o) o = substr($0, 1, 80)
     }
     END { if (!t) exit 0; s = ""; for (c in n) s = s (s ? ", " : "") c " x" n[c]; printf "%d (%s)", t, s; if (o) { printf " UNCLASSIFIED: %s", o; exit 1 } }' "$1" 2>/dev/null
@@ -250,8 +250,10 @@ check_sim() {   # check_sim NM_DIR
   check_done sim-ci ok $(( $(date +%s) - t )) "$SCORE"
 }
 
-# npm_skips LOG SEC: the npm-test check after exit 0: `ok`, or `skipped` (known prerequisites missing: named in last.json and in the PASS text via SKIPNOTE); a skip nobody classified = FAIL
+# npm_skips LOG SEC: the npm-test check after exit 0: `ok`; `skipped` with PASS allowed (tests whose known prerequisite is missing: python3, browser, jq/git, cache; named in last.json and the PASS text via SKIPNOTE); a skip nobody classified = FAIL; the check not run at all = ERROR
 npm_skips() {
+  # a required check that did not really run (exit 0, but no `all N test files passed` line) is not PASS: ERROR, the cause is outside the commit
+  grep -Eq '^all [1-9][0-9]* test files passed' "$1" || { check_done npm-test skipped "$2" "no test file ran"; finish ERROR "npm test ran no tests (check skipped)"; return 1; }
   SKIPNOTE=$(skip_report "$1") || { check_done npm-test skipped "$2" "$SKIPNOTE"; finish FAIL "npm test: skipped tests nobody classified: $SKIPNOTE"; return 1; }
   if [ -n "$SKIPNOTE" ]; then check_done npm-test skipped "$2" "$SKIPNOTE skipped: prerequisite missing"; else check_done npm-test ok "$2"; fi
 }
@@ -620,7 +622,7 @@ selftest() {
   t "audit high counted"               '[ "$(audit_count "$tmp/a1")" = 1 ]'
   t "audit clean"                      '[ "$(audit_count "$tmp/a2")" = 0 ]'
   t "audit no report = error"          '! audit_count "$tmp/a3" >/dev/null'
-  printf 'ok a\nSKIP x: y (no python3 here)\nSKIP console_map: no Chromium here (scripts/work/browser_test.sh)\ntest_t: 20 of 24 cases passed, 4 SKIPPED: no python3\ntest_w: 11 ok; SKIPPED here (no jq, git): the selftests\n' > "$tmp/sk1"; printf 'ok a\nSKIP z: no frobnicator\n' > "$tmp/sk2"; printf 'ok a\nall passed\n' > "$tmp/sk3"
+  printf 'ok a\nSKIP x: y (no python3 here)\nSKIP console_map: no Chromium here (scripts/work/browser_test.sh)\ntest_t: 20 of 24 cases passed, 4 SKIPPED: no python3\ntest_w: 11 ok; SKIPPED here (no jq, git): the selftests\nall 5 test files passed\n' > "$tmp/sk1"; printf 'ok a\nSKIP z: no frobnicator\nall 2 test files passed\n' > "$tmp/sk2"; printf 'ok a\nall 3 test files passed\n' > "$tmp/sk3"; printf 'SKIP x (no python3 here)\n' > "$tmp/sk4"
   t "skipped: counted by prerequisite, known ones are not a FAIL" '[ "$(skip_report "$tmp/sk1")" = "3 (browser x1, python3 x1, tools x1)" ] || [ "$(skip_report "$tmp/sk1")" = "3 (python3 x1, browser x1, tools x1)" ] || skip_report "$tmp/sk1" | grep -q "^3 ("'
   t "skipped: an unclassified reason is not PASS (exit 1, named)" 'x=$(skip_report "$tmp/sk2"); [ $? = 1 ] && [[ $x == *"UNCLASSIFIED: SKIP z"* ]]'
   t "skipped: nothing skipped, nothing said" '[ -z "$(skip_report "$tmp/sk3")" ] && skip_report "$tmp/sk3"'
@@ -629,6 +631,8 @@ selftest() {
   ( CHECKS='[]'; finish() { echo "$1 $2" > "$tmp/fin2"; }; npm_skips "$tmp/sk2" 5 )
   t "skipped: an unclassified skip is FAIL, not PASS" 'grep -q "^FAIL npm test: skipped tests nobody classified" "$tmp/fin2"'
   ( CHECKS='[]'; finish() { :; }; npm_skips "$tmp/sk3" 5; echo "$CHECKS" > "$tmp/chk3" )
+  ( CHECKS='[]'; finish() { echo "$1 $2" > "$tmp/fin4"; }; npm_skips "$tmp/sk4" 5; echo "$CHECKS" > "$tmp/chk4" )
+  t "skipped: a required check that ran nothing is ERROR, check skipped" '[ "$(cut -d" " -f1 "$tmp/fin4")" = ERROR ] && [ "$(jq -r ".[0].result" "$tmp/chk4")" = skipped ]'
   t "skipped: nothing skipped = ok" '[ "$(jq -r ".[0].result" "$tmp/chk3")" = ok ]'
   t "description cut to 140"           '[ "$(short "$(printf "%0200d" 0)" | wc -c)" = 140 ]'
   t "root paths validated"             'valid_root /mnt/data/x && ! valid_root "rel/x" && ! valid_root "/a/../b" && ! valid_root "/a b"'

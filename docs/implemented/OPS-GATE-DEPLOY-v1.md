@@ -34,7 +34,7 @@ The checks run in a detached worktree at S (`/mnt/data/forgeaip-play/ops/gate/wt
 | | check | FAIL when |
 | --- | --- | --- |
 | s | static: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` of `rust/aipbot` through `scripts/pc/rust.sh`, both always run | either exits != 0 (the FAIL names the first locations of both) |
-| a | `npm test` (node:20-slim, `--network none`, node_modules of S's `package-lock.json` mounted read-only) | exit != 0 |
+| a | `npm test` (node:20-slim, `--network none`, node_modules of S's `package-lock.json` mounted read-only) | exit != 0; an unclassified SKIP line = FAIL; no test file run = ERROR; SKIPs for python3, browser, jq/git, cache: check `skipped`, listed in last.json and the PASS text (R9) |
 | b | `npm audit --omit=dev --audit-level=high --json` | any high or critical advisory (the counts are kept in the report) |
 | c | `scripts/bot/test.sh --tests` (every aipbot test; fmt and clippy ran in `s`) | exit != 0 |
 | d | `NAME=gate scripts/pc/validate.sh fast 14` (the merge gate: tools/sim gate, oracles, host_sim, differential catalogue) | the last line is not exactly `VERDICT: OK` |
